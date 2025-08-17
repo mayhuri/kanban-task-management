@@ -1,6 +1,7 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
+import { useRouter, usePathname } from 'next/navigation';
 import { useApp } from '@/context/AppContext';
 import { BoardCard } from './BoardCard';
 import { BoardForm } from './BoardForm';
@@ -8,6 +9,8 @@ import { Button } from '@/components/ui/Button';
 import { LoadingState } from '@/components/ui/Loading';
 
 export function Sidebar() {
+  const router = useRouter();
+  const pathname = usePathname();
   const { 
     boards, 
     currentBoardId, 
@@ -22,10 +25,25 @@ export function Sidebar() {
   const [showEditBoardForm, setShowEditBoardForm] = useState(false);
   const [editingBoard, setEditingBoard] = useState<{ id: string; name: string; description?: string } | null>(null);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState<string | null>(null);
+  const hasFetchedBoards = useRef(false);
 
   useEffect(() => {
-    fetchBoards();
+    // Only fetch boards once on component mount
+    if (!hasFetchedBoards.current) {
+      fetchBoards();
+      hasFetchedBoards.current = true;
+    }
   }, [fetchBoards]);
+
+  useEffect(() => {
+    // Set current board based on URL - separate effect to avoid fetching boards repeatedly
+    if (pathname.startsWith('/boards/')) {
+      const boardId = pathname.split('/boards/')[1];
+      if (boardId && boardId !== currentBoardId) {
+        setCurrentBoard(boardId);
+      }
+    }
+  }, [pathname, currentBoardId, setCurrentBoard]);
 
   const handleEditBoard = (board: { id: string; name: string; description?: string }) => {
     setEditingBoard(board);
@@ -43,22 +61,17 @@ export function Sidebar() {
 
   const handleBoardSelect = (boardId: string) => {
     setCurrentBoard(boardId);
+    router.push(`/boards/${boardId}`);
   };
 
   return (
     <>
-      <div className="w-80 bg-gray-900 border-r border-gray-700 flex flex-col h-full">
+      <div className="w-80 bg-[#2B2C37] border-r border-[#3E3F4E] flex flex-col">
         {/* Header */}
-        <div className="p-4 border-b border-gray-700">
-          <div className="flex items-center space-x-3 mb-4">
-            <div className="w-8 h-8 bg-purple-600 rounded-lg flex items-center justify-center">
-              <svg className="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
-              </svg>
-            </div>
-            <h1 className="text-xl font-bold text-white">kanban</h1>
-          </div>
-          
+        <div className="p-6 border-b border-[#3E3F4E]">
+          <h2 className="text-xs font-bold text-[#828FA3] uppercase tracking-[0.24em] mb-4">
+            ALL BOARDS ({boards.length})
+          </h2>
           <Button
             onClick={() => setShowNewBoardForm(true)}
             className="w-full"
@@ -67,16 +80,14 @@ export function Sidebar() {
             <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
             </svg>
-            + Add New Board
+            Create New Board
           </Button>
         </div>
 
         {/* Boards List */}
         <div className="flex-1 overflow-y-auto">
           <div className="p-4">
-            <h2 className="text-sm font-semibold text-gray-400 uppercase tracking-wider mb-4">
-              All Boards ({boards.length})
-            </h2>
+            
             
             {loading && boards.length === 0 ? (
               <LoadingState message="Loading boards..." />

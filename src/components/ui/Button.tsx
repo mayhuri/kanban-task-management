@@ -16,10 +16,10 @@ export function Button({
   const baseStyles = 'inline-flex items-center justify-center rounded-md font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2 disabled:opacity-50 disabled:pointer-events-none';
   
   const variants = {
-    primary: 'bg-purple-600 text-white hover:bg-purple-700 focus:ring-purple-500',
-    secondary: 'bg-gray-600 text-white hover:bg-gray-700 focus:ring-gray-500',
+    primary: 'bg-[#635FC7] text-white hover:bg-[#A8A4FF] focus:ring-[#635FC7]',
+    secondary: 'bg-[#2B2C37] text-[#828FA3] hover:bg-[#3E3F4E] focus:ring-gray-500',
     danger: 'bg-red-600 text-white hover:bg-red-700 focus:ring-red-500',
-    ghost: 'bg-transparent text-gray-300 hover:bg-gray-800 hover:text-white focus:ring-gray-500',
+    ghost: 'bg-transparent text-[#828FA3] hover:bg-[#2B2C37] hover:text-white focus:ring-gray-500',
   };
 
   const sizes = {

@@ -37,15 +37,15 @@ export function Modal({ isOpen, onClose, title, children }: ModalProps) {
       />
       <div 
         className={cn(
-          'relative bg-gray-800 rounded-lg shadow-xl max-w-md w-full mx-4 p-6',
-          'border border-gray-600 transform transition-all'
+          'relative bg-[#2B2C37] rounded-lg shadow-xl max-w-md w-full mx-4 p-6 border border-[#3E3F4E]',
+          'transform transition-all'
         )}
       >
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-lg font-semibold text-white">{title}</h2>
           <button
             onClick={onClose}
-            className="text-gray-400 hover:text-white p-1"
+            className="text-[#828FA3] hover:text-white p-1 transition-colors"
           >
             <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />

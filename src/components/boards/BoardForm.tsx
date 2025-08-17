@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useApp } from '@/context/AppContext';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
@@ -27,6 +27,15 @@ export function BoardForm({ isOpen, onClose, board }: BoardFormProps) {
 
   const isEditing = !!board;
 
+  // Update form data when board prop changes
+  useEffect(() => {
+    setFormData({
+      name: board?.name || '',
+      description: board?.description || '',
+    });
+    setErrors({});
+  }, [board]);
+
   const validateForm = () => {
     const newErrors: Record<string, string> = {};
     
@@ -47,7 +56,23 @@ export function BoardForm({ isOpen, onClose, board }: BoardFormProps) {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
-    if (!validateForm()) return;
+    if (!validateForm()) {
+      // Force trigger validation errors to be visible
+      const newErrors: Record<string, string> = {};
+      
+      if (!formData.name.trim()) {
+        newErrors.name = 'Board name is required';
+      } else if (formData.name.length > 100) {
+        newErrors.name = 'Board name must be less than 100 characters';
+      }
+      
+      if (formData.description.length > 500) {
+        newErrors.description = 'Description must be less than 500 characters';
+      }
+      
+      setErrors(newErrors);
+      return;
+    }
 
     try {
       if (isEditing && board) {
@@ -81,7 +106,21 @@ export function BoardForm({ isOpen, onClose, board }: BoardFormProps) {
         <Input
           label="Board Name"
           value={formData.name}
-          onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+          onChange={(e) => {
+            setFormData({ ...formData, name: e.target.value });
+            // Clear error when user starts typing
+            if (errors.name) {
+              setErrors({ ...errors, name: '' });
+            }
+          }}
+          onBlur={() => {
+            // Validate on blur
+            if (!formData.name.trim()) {
+              setErrors({ ...errors, name: 'Board name is required' });
+            } else if (formData.name.length > 100) {
+              setErrors({ ...errors, name: 'Board name must be less than 100 characters' });
+            }
+          }}
           placeholder="Enter board name..."
           error={errors.name}
           required
@@ -90,7 +129,19 @@ export function BoardForm({ isOpen, onClose, board }: BoardFormProps) {
         <Textarea
           label="Description (Optional)"
           value={formData.description}
-          onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+          onChange={(e) => {
+            setFormData({ ...formData, description: e.target.value });
+            // Clear error when user starts typing
+            if (errors.description) {
+              setErrors({ ...errors, description: '' });
+            }
+          }}
+          onBlur={() => {
+            // Validate on blur
+            if (formData.description.length > 500) {
+              setErrors({ ...errors, description: 'Description must be less than 500 characters' });
+            }
+          }}
           placeholder="Enter board description..."
           rows={3}
           error={errors.description}

@@ -1,36 +1,46 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useApp } from '@/context/AppContext';
-import { TaskStatus } from '@/lib/db/schema';
-import { Button } from '@/components/ui/Button';
-import { Input } from '@/components/ui/Input';
-import { Textarea } from '@/components/ui/Textarea';
-import { Modal } from '@/components/ui/Modal';
+import { Button } from '../ui/Button';
+import { Input } from '../ui/Input';
+import { Select } from '../ui/Select';
+import { Textarea } from '../ui/Textarea';
+import { Modal } from '../ui/Modal';
 
 interface TaskFormProps {
   isOpen: boolean;
   onClose: () => void;
   boardId: string;
+  columnId?: string;
   task?: {
     id: string;
     title: string;
     description?: string;
-    status: TaskStatus;
+    columnId: string;
   };
-  defaultStatus?: TaskStatus;
 }
 
-export function TaskForm({ isOpen, onClose, boardId, task, defaultStatus = 'todo' }: TaskFormProps) {
-  const { createTask, updateTask, loading } = useApp();
+export function TaskForm({ isOpen, onClose, boardId, columnId, task }: TaskFormProps) {
+  const { createTask, updateTask, columns, loading } = useApp();
   const [formData, setFormData] = useState({
     title: task?.title || '',
     description: task?.description || '',
-    status: task?.status || defaultStatus,
+    columnId: task?.columnId || columnId || '',
   });
   const [errors, setErrors] = useState<Record<string, string>>({});
 
   const isEditing = !!task;
+
+  // Update form data when task or columnId props change
+  useEffect(() => {
+    setFormData({
+      title: task?.title || '',
+      description: task?.description || '',
+      columnId: task?.columnId || columnId || '',
+    });
+    setErrors({});
+  }, [task, columnId]);
 
   const validateForm = () => {
     const newErrors: Record<string, string> = {};
@@ -44,6 +54,10 @@ export function TaskForm({ isOpen, onClose, boardId, task, defaultStatus = 'todo
     if (formData.description.length > 1000) {
       newErrors.description = 'Description must be less than 1000 characters';
     }
+
+    if (!formData.columnId) {
+      newErrors.columnId = 'Please select a column';
+    }
     
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
@@ -52,17 +66,45 @@ export function TaskForm({ isOpen, onClose, boardId, task, defaultStatus = 'todo
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
-    if (!validateForm()) return;
+    if (!validateForm()) {
+      // Force trigger validation errors to be visible
+      const newErrors: Record<string, string> = {};
+      
+      if (!formData.title.trim()) {
+        newErrors.title = 'Task title is required';
+      } else if (formData.title.length > 200) {
+        newErrors.title = 'Task title must be less than 200 characters';
+      }
+      
+      if (formData.description.length > 1000) {
+        newErrors.description = 'Description must be less than 1000 characters';
+      }
+
+      if (!formData.columnId) {
+        newErrors.columnId = 'Please select a column';
+      }
+      
+      setErrors(newErrors);
+      return;
+    }
 
     try {
       if (isEditing && task) {
-        await updateTask(task.id, formData);
+        await updateTask(task.id, {
+          title: formData.title,
+          description: formData.description,
+          columnId: formData.columnId,
+        });
       } else {
-        await createTask(boardId, formData);
+        await createTask(boardId, {
+          title: formData.title,
+          description: formData.description,
+          columnId: formData.columnId,
+        });
       }
       
       onClose();
-      setFormData({ title: '', description: '', status: defaultStatus });
+      setFormData({ title: '', description: '', columnId: '' });
       setErrors({});
     } catch (error) {
       // Error is handled by the context
@@ -72,7 +114,7 @@ export function TaskForm({ isOpen, onClose, boardId, task, defaultStatus = 'todo
 
   const handleClose = () => {
     onClose();
-    setFormData({ title: '', description: '', status: defaultStatus });
+    setFormData({ title: '', description: '', columnId: columnId || '' });
     setErrors({});
   };
 
@@ -86,7 +128,21 @@ export function TaskForm({ isOpen, onClose, boardId, task, defaultStatus = 'todo
         <Input
           label="Task Title"
           value={formData.title}
-          onChange={(e) => setFormData({ ...formData, title: e.target.value })}
+          onChange={(e) => {
+            setFormData({ ...formData, title: e.target.value });
+            // Clear error when user starts typing
+            if (errors.title) {
+              setErrors({ ...errors, title: '' });
+            }
+          }}
+          onBlur={() => {
+            // Validate on blur
+            if (!formData.title.trim()) {
+              setErrors({ ...errors, title: 'Task title is required' });
+            } else if (formData.title.length > 200) {
+              setErrors({ ...errors, title: 'Task title must be less than 200 characters' });
+            }
+          }}
           placeholder="Enter task title..."
           error={errors.title}
           required
@@ -95,26 +151,44 @@ export function TaskForm({ isOpen, onClose, boardId, task, defaultStatus = 'todo
         <Textarea
           label="Description (Optional)"
           value={formData.description}
-          onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+          onChange={(e) => {
+            setFormData({ ...formData, description: e.target.value });
+            // Clear error when user starts typing
+            if (errors.description) {
+              setErrors({ ...errors, description: '' });
+            }
+          }}
+          onBlur={() => {
+            // Validate on blur
+            if (formData.description.length > 1000) {
+              setErrors({ ...errors, description: 'Description must be less than 1000 characters' });
+            }
+          }}
           placeholder="Enter task description..."
           rows={3}
           error={errors.description}
         />
 
-        <div className="space-y-1">
-          <label className="block text-sm font-medium text-gray-300">
-            Status
-          </label>
-          <select
-            value={formData.status}
-            onChange={(e) => setFormData({ ...formData, status: e.target.value as TaskStatus })}
-            className="w-full px-3 py-2 bg-gray-800 border border-gray-600 rounded-md text-white focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent hover:border-gray-500 transition-colors"
-          >
-            <option value="todo">Todo</option>
-            <option value="doing">Doing</option>
-            <option value="done">Done</option>
-          </select>
-        </div>
+        <Select
+          label="Column"
+          value={formData.columnId}
+          onChange={(e) => {
+            setFormData({ ...formData, columnId: e.target.value });
+            // Clear error when user selects a column
+            if (errors.columnId) {
+              setErrors({ ...errors, columnId: '' });
+            }
+          }}
+          error={errors.columnId}
+          required
+          options={[
+            { value: '', label: 'Select a column' },
+            ...columns.map((column) => ({
+              value: column.id,
+              label: column.name
+            }))
+          ]}
+        />
         
         <div className="flex justify-end space-x-3 pt-4">
           <Button
